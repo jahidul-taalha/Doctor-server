@@ -1,36 +1,15 @@
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { normalizeEmail, findUserByEmail, createUser } from "./model.js";
+import {
+  COOKIE_NAME,
+  JWT_EXPIRES_IN,
+  getCookieOptions,
+  getClearCookieOptions,
+} from "../../utils/cookie.js";
 
 const SALT_ROUNDS = 10;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const COOKIE_NAME = "medibridge_token";
-const JWT_EXPIRES_IN = /^\d+[smhd]$/.test(process.env.JWT_EXPIRES_IN || "")
-  ? process.env.JWT_EXPIRES_IN
-  : "7d";
-
-const getExpirationMs = (expiresIn) => {
-  const match = /^(\d+)([smhd])$/.exec(expiresIn);
-  const units = { s: 1000, m: 60 * 1000, h: 3600 * 1000, d: 86400 * 1000 };
-
-  if (!match) {
-    return 7 * units.d;
-  }
-
-  return Number(match[1]) * units[match[2]];
-};
-
-const getCookieOptions = () => {
-  const isProduction = process.env.NODE_ENV === "production";
-
-  return {
-    httpOnly: true,
-    secure: process.env.COOKIE_SECURE === "true" || isProduction,
-    sameSite: process.env.COOKIE_SAME_SITE || (isProduction ? "none" : "lax"),
-    maxAge: getExpirationMs(JWT_EXPIRES_IN),
-    path: "/",
-  };
-};
 
 const registerPatient = async (req, res) => {
   try {
@@ -196,4 +175,25 @@ const loginUser = async (req, res) => {
   }
 };
 
-export { registerPatient, loginUser };
+const getCurrentUser = (req, res) => {
+  return res.status(200).json({
+    success: true,
+    user: {
+      id: req.user.id,
+      name: req.user.name,
+      email: req.user.email,
+      role: req.user.role,
+    },
+  });
+};
+
+const logoutUser = (req, res) => {
+  res.clearCookie(COOKIE_NAME, getClearCookieOptions());
+
+  return res.status(200).json({
+    success: true,
+    message: "Logged out successfully",
+  });
+};
+
+export { registerPatient, loginUser, getCurrentUser, logoutUser };

@@ -1,3 +1,4 @@
+import { ObjectId } from "mongodb";
 import { getDB } from "../../config/db.js";
 
 const USERS_COLLECTION = "users";
@@ -25,6 +26,17 @@ const findUserByEmail = async (email) => {
   return getUsersCollection().findOne({ email: normalizeEmail(email) });
 };
 
+const findUserById = async (userId) => {
+  if (!ObjectId.isValid(userId)) {
+    return null;
+  }
+
+  return getUsersCollection().findOne(
+    { _id: new ObjectId(userId) },
+    { projection: { name: 1, email: 1, role: 1, isBlocked: 1 } }
+  );
+};
+
 const createUser = async ({ name, email, password, role = "patient" }) => {
   await ensureUserEmailIndex();
 
@@ -44,4 +56,4 @@ const createUser = async ({ name, email, password, role = "patient" }) => {
   return getUsersCollection().findOne({ _id: result.insertedId });
 };
 
-export { normalizeEmail, ensureUserEmailIndex, findUserByEmail, createUser };
+export { normalizeEmail, ensureUserEmailIndex, findUserByEmail, findUserById, createUser };
