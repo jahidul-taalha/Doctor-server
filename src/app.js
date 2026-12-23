@@ -5,6 +5,7 @@ import userRoutes from "./module/user/route.js";
 import doctorRoutes from "./module/doctor/route.js";
 import appointmentRoutes from "./module/appointment/route.js";
 import paymentRoutes from "./module/payment/route.js";
+import statsRoutes from "./module/stats/route.js";
 import { stripeWebhookHandler } from "./module/payment/controller.js";
 import { getAllowedOrigins, verifyOrigin } from "./middleware/verifyOrigin.js";
 
@@ -44,5 +45,6 @@ app.use("/api/users", userRoutes);
 app.use("/api/doctors", doctorRoutes);
 app.use("/api/appointments", appointmentRoutes);
 app.use("/api/payments", paymentRoutes);
+app.use("/api/stats", statsRoutes);
 
 export default app;

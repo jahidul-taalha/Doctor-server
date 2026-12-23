@@ -91,6 +91,25 @@ const hasProcessedEvent = async (stripeSessionId, eventId) => {
   return Boolean(existing);
 };
 
+const listPayments = async ({ filter = {}, skip = 0, limit = 10 }) => {
+  await ensurePaymentIndexes();
+  const collection = getPaymentsCollection();
+  const [items, total] = await Promise.all([
+    collection.find(filter, { sort: { createdAt: -1 }, skip, limit }).toArray(),
+    collection.countDocuments(filter),
+  ]);
+  return { payments: items, total };
+};
+
+const sumVerifiedRevenue = async (filter = {}) => {
+  await ensurePaymentIndexes();
+  const rows = await getPaymentsCollection().aggregate([
+    { $match: { ...filter, status: "paid" } },
+    { $group: { _id: null, total: { $sum: "$amount" }, count: { $sum: 1 } } },
+  ]).toArray();
+  return rows[0] || { total: 0, count: 0 };
+};
+
 export {
   ensurePaymentIndexes,
   createPayment,
@@ -100,4 +119,6 @@ export {
   updatePaymentBySessionId,
   recordPaymentEvent,
   hasProcessedEvent,
+  listPayments,
+  sumVerifiedRevenue,
 };

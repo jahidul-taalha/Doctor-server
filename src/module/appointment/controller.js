@@ -471,8 +471,9 @@ const getAppointmentDetails = async (req, res) => {
 
 const canTransitionStatus = ({ role, isOwnerPatient, isOwnerDoctor, currentStatus, nextStatus }) => {
   if (role === "admin") {
+    // Admin can manage workflow, but "paid" must come from verified Stripe webhook.
     const allowed = {
-      pending: new Set(["approved", "cancelled", "paid"]),
+      pending: new Set(["approved", "cancelled"]),
       paid: new Set(["approved", "cancelled", "completed"]),
       approved: new Set(["completed", "cancelled"]),
       completed: new Set(),
@@ -583,4 +584,52 @@ export {
   getMyAppointments,
   getAppointmentDetails,
   updateAppointmentStatusController,
+};
+
+export const getAllAppointmentsAdmin = async (req, res) => {
+  try {
+    if (req.user.role !== "admin") {
+      return res.status(403).json({ success: false, message: "Admin access required" });
+    }
+
+    const { page, limit } = getPagination(req.query);
+    const filter = {};
+
+    if (typeof req.query.status === "string" && req.query.status.trim()) {
+      const status = req.query.status.trim().toLowerCase();
+      if (!STATUS_VALUES.has(status)) {
+        return res.status(400).json({ success: false, message: "Invalid appointment status filter" });
+      }
+      filter.status = status;
+    }
+
+    if (typeof req.query.doctorId === "string" && req.query.doctorId.trim()) {
+      if (!isValidObjectId(req.query.doctorId.trim())) {
+        return res.status(400).json({ success: false, message: "Invalid doctorId filter" });
+      }
+      filter.doctorId = new ObjectId(req.query.doctorId.trim());
+    }
+
+    if (typeof req.query.patientId === "string" && req.query.patientId.trim()) {
+      if (!isValidObjectId(req.query.patientId.trim())) {
+        return res.status(400).json({ success: false, message: "Invalid patientId filter" });
+      }
+      filter.patientId = new ObjectId(req.query.patientId.trim());
+    }
+
+    const { appointments, total } = await listAppointments({
+      filter,
+      skip: (page - 1) * limit,
+      limit,
+    });
+
+    return res.status(200).json({
+      success: true,
+      appointments: appointments.map(toSafeAppointment),
+      pagination: { total, page, limit, totalPages: Math.ceil(total / limit) },
+    });
+  } catch (error) {
+    console.error("Get all appointments failed:", error);
+    return res.status(500).json({ success: false, message: "Internal server error" });
+  }
 };

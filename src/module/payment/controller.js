@@ -1,4 +1,5 @@
 import Stripe from "stripe";
+import { ObjectId } from "mongodb";
 import { isValidObjectId } from "../../utils/validation.js";
 import { findAppointmentById, markAppointmentPaidIfPending } from "../appointment/model.js";
 import {
@@ -8,7 +9,9 @@ import {
   findPendingPaymentForAppointment,
   updatePaymentBySessionId,
   hasProcessedEvent,
+  listPayments,
 } from "./model.js";
+import { getPagination } from "../../utils/validation.js";
 
 const CURRENCY = "bdt";
 
@@ -332,6 +335,80 @@ export const getPaymentStatus = async (req, res) => {
     });
   } catch (error) {
     console.error("Get payment status failed:", error);
+    return res.status(500).json({ success: false, message: "Internal server error" });
+  }
+};
+
+const toSafePayment = (payment) => ({
+  id: payment._id.toString(),
+  appointmentId: payment.appointmentId?.toString?.() || "",
+  patientId: payment.patientId?.toString?.() || "",
+  doctorId: payment.doctorId?.toString?.() || "",
+  stripeSessionId: payment.stripeSessionId,
+  stripePaymentIntentId: payment.stripePaymentIntentId || null,
+  amount: payment.amount,
+  amountBdt: typeof payment.amount === "number" ? payment.amount / 100 : null,
+  currency: payment.currency,
+  status: payment.status,
+  createdAt: payment.createdAt,
+  updatedAt: payment.updatedAt,
+  paidAt: payment.paidAt || null,
+});
+
+export const getMyPayments = async (req, res) => {
+  try {
+    if (req.user.role !== "patient") {
+      return res.status(403).json({ success: false, message: "Only patients can view this payment history" });
+    }
+
+    const { page, limit } = getPagination(req.query);
+    const { payments, total } = await listPayments({
+      filter: { patientId: new ObjectId(req.user.id) },
+      skip: (page - 1) * limit,
+      limit,
+    });
+
+    return res.status(200).json({
+      success: true,
+      payments: payments.map(toSafePayment),
+      pagination: { total, page, limit, totalPages: Math.ceil(total / limit) },
+    });
+  } catch (error) {
+    console.error("Get my payments failed:", error);
+    return res.status(500).json({ success: false, message: "Internal server error" });
+  }
+};
+
+export const getAllPayments = async (req, res) => {
+  try {
+    if (req.user.role !== "admin") {
+      return res.status(403).json({ success: false, message: "Admin access required" });
+    }
+
+    const { page, limit } = getPagination(req.query);
+    const filter = {};
+    if (typeof req.query.status === "string" && req.query.status.trim()) {
+      const status = req.query.status.trim().toLowerCase();
+      const allowed = new Set(["pending", "paid", "expired", "failed", "amount_mismatch", "appointment_missing", "cancelled_appointment"]);
+      if (!allowed.has(status)) {
+        return res.status(400).json({ success: false, message: "Invalid payment status filter" });
+      }
+      filter.status = status;
+    }
+
+    const { payments, total } = await listPayments({
+      filter,
+      skip: (page - 1) * limit,
+      limit,
+    });
+
+    return res.status(200).json({
+      success: true,
+      payments: payments.map(toSafePayment),
+      pagination: { total, page, limit, totalPages: Math.ceil(total / limit) },
+    });
+  } catch (error) {
+    console.error("Get all payments failed:", error);
     return res.status(500).json({ success: false, message: "Internal server error" });
   }
 };
