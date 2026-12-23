@@ -142,3 +142,15 @@ For production (Render + Vercel cross-origin cookies), use HTTPS URLs and produc
 - Do not commit `.env` or secrets.
 - Stripe appointment payment is marked paid only after verified webhook processing.
 - This repo does not include an automated test script in `package.json` (the default test script is a placeholder).
+
+## Demo Doctor Seed Script
+
+seedDoctors.js creates 5 clearly fictional demo doctors (and linked demo doctor user accounts) for local/testing use.
+
+- Dry run by default (no DB writes): 
+ode seedDoctors.js
+- Apply writes: 
+ode seedDoctors.js --confirm
+- Idempotent (upserts by demo email/userId). Never overwrites real/non-demo accounts.
+- Demo users: role doctor, @example.com email, no password, no googleId, isDemo: true.
+- **Do not run against production until you confirm and have considered a backup.**

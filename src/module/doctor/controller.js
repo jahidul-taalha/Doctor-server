@@ -24,6 +24,7 @@ const toSafeDoctor = (doctor) => ({
   availability: doctor.availability,
   bio: doctor.bio,
   profileImage: doctor.profileImage,
+  ...(doctor.isDemo ? { isDemo: true } : {}),
   createdAt: doctor.createdAt,
   updatedAt: doctor.updatedAt,
 });
