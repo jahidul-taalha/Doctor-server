@@ -324,6 +324,31 @@ const getDoctors = async (req, res) => {
   }
 };
 
+const getMyDoctorProfile = async (req, res) => {
+  try {
+    const doctor = await findDoctorByUserId(req.user.id);
+
+    if (!doctor) {
+      return res.status(404).json({
+        success: false,
+        message: "Doctor profile not found",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      doctor: toSafeDoctor(doctor),
+    });
+  } catch (error) {
+    console.error("Get my doctor profile failed:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error",
+    });
+  }
+};
+
 const getDoctorDetails = async (req, res) => {
   try {
     const { id } = req.params;
@@ -448,6 +473,7 @@ const deleteDoctorProfile = async (req, res) => {
 export {
   createDoctorProfile,
   getDoctors,
+  getMyDoctorProfile,
   getDoctorDetails,
   updateDoctorProfile,
   deleteDoctorProfile,
