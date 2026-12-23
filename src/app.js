@@ -4,6 +4,8 @@ import authRoutes from "./module/auth/route.js";
 import userRoutes from "./module/user/route.js";
 import doctorRoutes from "./module/doctor/route.js";
 import appointmentRoutes from "./module/appointment/route.js";
+import paymentRoutes from "./module/payment/route.js";
+import { stripeWebhookHandler } from "./module/payment/controller.js";
 import { getAllowedOrigins, verifyOrigin } from "./middleware/verifyOrigin.js";
 
 const app = express();
@@ -16,6 +18,9 @@ app.use(cors({
   },
   credentials: true
 }));
+
+// Stripe webhook must receive the raw request body for signature verification.
+app.post("/api/payments/webhook", express.raw({ type: "application/json" }), stripeWebhookHandler);
 
 app.use(express.json());
 app.use(verifyOrigin);
@@ -38,5 +43,6 @@ app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/doctors", doctorRoutes);
 app.use("/api/appointments", appointmentRoutes);
+app.use("/api/payments", paymentRoutes);
 
 export default app;

@@ -88,6 +88,13 @@ const updateAppointmentStatus = async (appointmentId, status) =>
     { returnDocument: "after" }
   );
 
+const markAppointmentPaidIfPending = async (appointmentId) =>
+  getAppointmentsCollection().findOneAndUpdate(
+    { _id: toObjectId(appointmentId), status: "pending" },
+    { $set: { status: "paid", updatedAt: new Date() } },
+    { returnDocument: "after" }
+  );
+
 export {
   ACTIVE_STATUSES,
   ensureAppointmentIndexes,
@@ -96,4 +103,5 @@ export {
   listAppointments,
   findActiveAppointmentForSlot,
   updateAppointmentStatus,
+  markAppointmentPaidIfPending,
 };
