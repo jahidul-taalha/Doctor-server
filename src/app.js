@@ -11,6 +11,11 @@ import { getAllowedOrigins, verifyOrigin } from "./middleware/verifyOrigin.js";
 
 const app = express();
 
+// Render/Vercel-style deployments run behind a reverse proxy. Needed for secure cookies.
+if (process.env.NODE_ENV === "production") {
+  app.set("trust proxy", 1);
+}
+
 app.use(cors({
   origin: (origin, callback) => {
     const allowedOrigins = getAllowedOrigins();
