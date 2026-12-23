@@ -29,6 +29,8 @@ const ensureAppointmentIndexes = () => {
         { doctorUserId: 1, createdAt: -1 },
         { name: "idx_appointment_doctor_user_created" }
       ),
+      collection.createIndex({ createdAt: -1 }, { name: "idx_appointment_created" }),
+      collection.createIndex({ status: 1, createdAt: -1 }, { name: "idx_appointment_status_created" }),
     ]).catch((error) => {
       indexesPromise = undefined;
       throw error;

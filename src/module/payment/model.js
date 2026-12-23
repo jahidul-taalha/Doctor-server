@@ -18,6 +18,8 @@ const ensurePaymentIndexes = () => {
       ),
       collection.createIndex({ appointmentId: 1, createdAt: -1 }, { name: "idx_payment_appointment" }),
       collection.createIndex({ patientId: 1, createdAt: -1 }, { name: "idx_payment_patient" }),
+      collection.createIndex({ createdAt: -1 }, { name: "idx_payment_created" }),
+      collection.createIndex({ status: 1, createdAt: -1 }, { name: "idx_payment_status_created" }),
     ]).catch((error) => {
       indexesPromise = undefined;
       throw error;
