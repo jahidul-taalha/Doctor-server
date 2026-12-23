@@ -168,12 +168,13 @@ STRIPE_WEBHOOK_SECRET=...          # Stripe webhook signing secret
 
 ## Demo Doctor Seed Script
 
-`seedDoctors.js` creates 5 clearly fictional demo doctors + linked demo doctor users.
+`seedDoctors.js` creates 10 clearly fictional demo doctors + linked demo doctor users.
 
-- Dry run (default, no writes): `node seedDoctors.js`
-- Apply writes: `node seedDoctors.js --confirm`
+- Dry run (default, no writes): `npm run seed:doctors`
+- Apply writes: `npm run seed:doctors -- --confirm`
 - Idempotent (upserts by demo email/userId). Never overwrites real/non-demo accounts.
 - Demo users: role `doctor`, `@example.com` email, no password, no googleId, `isDemo: true`.
+- Demo doctors: `isDemo: true`, `approvalStatus: "approved"`, `isActive: true`.
 - **Do not run against production until you confirm and have considered a backup.**
 
 ## How to Create First Admin and a Doctor

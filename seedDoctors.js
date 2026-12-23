@@ -38,22 +38,72 @@ const DEMO_DOCTORS = [
   {
     name: "Dr. Farhan Ahmed",
     email: "farhan.ahmed.demo@example.com",
-    specialization: "Orthopedics",
+    specialization: "Orthopedic",
     qualifications: ["MBBS", "MS (Orthopedics)"],
     experience: 11,
     consultationFee: 1400,
     availability: { Tue: ["08:00", "09:00"], Thu: ["08:00", "09:00"], Sat: ["08:00", "09:00"] },
-    bio: "Fictional demo orthopedist profile for MediBridge testing. Helps with bone, joint, and mobility issues.",
+    bio: "Fictional demo orthopedic profile for MediBridge testing. Helps with bone, joint, and mobility issues.",
   },
   {
     name: "Dr. Samira Kabir",
     email: "samira.kabir.demo@example.com",
-    specialization: "General Medicine",
+    specialization: "General Physician",
     qualifications: ["MBBS", "FCPS (Medicine)"],
     experience: 10,
     consultationFee: 900,
     availability: { Sun: ["09:00", "10:00"], Mon: ["09:00", "10:00"], Tue: ["09:00", "10:00"] },
     bio: "Fictional demo general physician profile for MediBridge testing. Supports primary care and follow-ups.",
+  },
+  {
+    name: "Dr. Nadia Chowdhury",
+    email: "nadia.chowdhury.demo@example.com",
+    specialization: "Gynecologist",
+    qualifications: ["MBBS", "FCPS (Gynecology & Obstetrics)"],
+    experience: 13,
+    consultationFee: 1600,
+    availability: { Sun: ["05:00", "06:00"], Wed: ["05:00", "06:00"], Thu: ["05:00", "06:00"] },
+    bio: "Fictional demo gynecologist profile for MediBridge testing. Focuses on women's health consultations.",
+  },
+  {
+    name: "Dr. Tanvir Hasan",
+    email: "tanvir.hasan.demo@example.com",
+    specialization: "Neurologist",
+    qualifications: ["MBBS", "MD (Neurology)"],
+    experience: 14,
+    consultationFee: 1800,
+    availability: { Mon: ["08:00", "09:00"], Tue: ["08:00", "09:00"], Thu: ["08:00", "09:00"] },
+    bio: "Fictional demo neurologist profile for MediBridge testing. Supports headache, nerve, and follow-up consultations.",
+  },
+  {
+    name: "Dr. Mahir Alam",
+    email: "mahir.alam.demo@example.com",
+    specialization: "Dentist",
+    qualifications: ["BDS", "FCPS (Oral & Maxillofacial Surgery)"],
+    experience: 7,
+    consultationFee: 1100,
+    availability: { Sat: ["04:00", "05:00"], Sun: ["04:00", "05:00"], Tue: ["04:00", "05:00"] },
+    bio: "Fictional demo dentist profile for MediBridge testing. Covers dental checkups and oral care advice.",
+  },
+  {
+    name: "Dr. Rafiul Islam",
+    email: "rafiul.islam.demo@example.com",
+    specialization: "Psychiatrist",
+    qualifications: ["MBBS", "MD (Psychiatry)"],
+    experience: 9,
+    consultationFee: 1300,
+    availability: { Mon: ["10:00", "11:00"], Wed: ["10:00", "11:00"], Fri: ["10:00", "11:00"] },
+    bio: "Fictional demo psychiatrist profile for MediBridge testing. Provides mental health consultation support.",
+  },
+  {
+    name: "Dr. Lubna Karim",
+    email: "lubna.karim.demo@example.com",
+    specialization: "General Physician",
+    qualifications: ["MBBS", "MPH"],
+    experience: 6,
+    consultationFee: 800,
+    availability: { Tue: ["03:00", "04:00"], Thu: ["03:00", "04:00"], Sat: ["03:00", "04:00"] },
+    bio: "Fictional demo general physician profile for MediBridge testing. Handles common illnesses and routine advice.",
   },
 ];
 
@@ -103,6 +153,7 @@ const main = async () => {
         role: "doctor",
         isBlocked: false,
         isDemo: true,
+        doctorRequest: "approved",
         createdAt: now,
         updatedAt: now,
         // No password, no googleId (demo account cannot be logged into via password/google).
@@ -137,6 +188,9 @@ const main = async () => {
       bio: demo.bio,
       profileImage: "",
       isDemo: true,
+      approvalStatus: "approved",
+      isActive: true,
+      isProfileComplete: true,
       updatedAt: new Date(),
     };
 
@@ -163,7 +217,7 @@ const main = async () => {
   }
 
   console.log("---");
-  console.log(JSON.stringify({ mode: APPLY ? "apply" : "dry-run", createdUsers, createdDoctors, updatedDoctors, skipped }, null, 2));
+  console.log(JSON.stringify({ mode: APPLY ? "apply" : "dry-run", totalDemoProfiles: DEMO_DOCTORS.length, createdUsers, createdDoctors, updatedDoctors, skipped }, null, 2));
   console.log("No real accounts were overwritten. Demo users have no password and no googleId.");
 
   await client.close();
