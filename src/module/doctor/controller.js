@@ -8,7 +8,7 @@ import {
 } from "./model.js";
 import { isValidObjectId, getPagination } from "../../utils/validation.js";
 
-const FORBIDDEN_FIELDS = ["userId", "role", "isBlocked", "password"];
+const FORBIDDEN_FIELDS = ["userId", "role", "isBlocked", "password", "approvalStatus", "isActive", "isDemo", "doctorRequest"];
 const SORT_FIELDS = new Set(["consultationFee", "experience", "name", "createdAt"]);
 
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -278,20 +278,32 @@ const createDoctorProfile = async (req, res) => {
   }
 };
 
+const isPubliclyVisibleDoctor = (doctor) => {
+  const approvalOk = doctor.approvalStatus === "approved" || doctor.approvalStatus === undefined;
+  const activeOk = doctor.isActive === true || doctor.isActive === undefined;
+  return approvalOk && activeOk;
+};
+
 const getDoctors = async (req, res) => {
   try {
     const { search, specialization, sortBy, order } = req.query;
-    const filter = {};
+    const andFilters = [
+      { $or: [{ approvalStatus: "approved" }, { approvalStatus: { $exists: false } }] },
+      { $or: [{ isActive: true }, { isActive: { $exists: false } }] },
+    ];
+    const filter = { $and: andFilters };
 
     if (typeof search === "string" && search.trim()) {
-      filter.name = { $regex: escapeRegex(search.trim()), $options: "i" };
+      andFilters.push({ name: { $regex: escapeRegex(search.trim()), $options: "i" } });
     }
 
     if (typeof specialization === "string" && specialization.trim()) {
-      filter.specialization = {
-        $regex: `^${escapeRegex(specialization.trim())}$`,
-        $options: "i",
-      };
+      andFilters.push({
+        specialization: {
+          $regex: `^${escapeRegex(specialization.trim())}$`,
+          $options: "i",
+        },
+      });
     }
 
     const sortField = SORT_FIELDS.has(sortBy) ? sortBy : "createdAt";
@@ -363,7 +375,7 @@ const getDoctorDetails = async (req, res) => {
 
     const doctor = await findDoctorById(id);
 
-    if (!doctor) {
+    if (!doctor || !isPubliclyVisibleDoctor(doctor)) {
       return res.status(404).json({
         success: false,
         message: "Doctor not found",

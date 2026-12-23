@@ -3,6 +3,7 @@ import {
   findUserByIdSafe,
   updateUserById,
 } from "./model.js";
+import { upsertDoctorProfileForApprovedUser, setDoctorActiveByUserId } from "../doctor/model.js";
 import { isValidObjectId, toSafeUser, getPagination } from "../../utils/validation.js";
 
 const ALLOWED_ROLES = new Set(["patient", "doctor", "admin"]);
@@ -186,7 +187,18 @@ const updateUserRole = async (req, res) => {
       });
     }
 
-    const user = await updateUserById(id, { role });
+    const updates = { role };
+    if (role === "doctor") {
+      updates.doctorRequest = "approved";
+    } else if (existingUser.doctorRequest === "pending") {
+      // keep pending state unless explicitly approved by making doctor; no-op otherwise
+    }
+
+    const user = await updateUserById(id, updates);
+
+    if (role === "doctor") {
+      await upsertDoctorProfileForApprovedUser({ userId: id, name: user?.name || existingUser.name });
+    }
 
     return res.status(200).json({
       success: true,
@@ -231,6 +243,10 @@ const setBlockStatus = (isBlocked) => async (req, res) => {
     }
 
     const user = await updateUserById(id, { isBlocked });
+
+    if (existingUser.role === "doctor") {
+      await setDoctorActiveByUserId(id, !isBlocked);
+    }
 
     return res.status(200).json({
       success: true,

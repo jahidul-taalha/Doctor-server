@@ -29,12 +29,62 @@ const createDoctor = async (data) => {
   const result = await getDoctorsCollection().insertOne({
     ...data,
     userId: new ObjectId(data.userId),
+    approvalStatus: data.approvalStatus || "approved",
+    isActive: data.isActive !== false,
     createdAt: now,
     updatedAt: now,
   });
 
   return getDoctorsCollection().findOne({ _id: result.insertedId });
 };
+
+const upsertDoctorProfileForApprovedUser = async ({ userId, name }) => {
+  await ensureDoctorIndexes();
+  const collection = getDoctorsCollection();
+  const now = new Date();
+  const existing = await collection.findOne({ userId: new ObjectId(userId) });
+
+  if (existing) {
+    return collection.findOneAndUpdate(
+      { _id: existing._id },
+      {
+        $set: {
+          approvalStatus: "approved",
+          isActive: true,
+          updatedAt: now,
+        },
+        $setOnInsert: {},
+      },
+      { returnDocument: "after" }
+    );
+  }
+
+  const doc = {
+    userId: new ObjectId(userId),
+    name: name || "Doctor",
+    specialization: "General Physician",
+    qualifications: [],
+    experience: 0,
+    consultationFee: 0,
+    availability: { Sun: [], Mon: [], Tue: [], Wed: [], Thu: [], Fri: [], Sat: [] },
+    bio: "",
+    profileImage: "",
+    approvalStatus: "approved",
+    isActive: true,
+    isProfileComplete: false,
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  const result = await collection.insertOne(doc);
+  return collection.findOne({ _id: result.insertedId });
+};
+
+const setDoctorActiveByUserId = async (userId, isActive) =>
+  getDoctorsCollection().updateOne(
+    { userId: new ObjectId(userId) },
+    { $set: { isActive: Boolean(isActive), updatedAt: new Date() } }
+  );
 
 const findDoctorById = async (doctorId) =>
   getDoctorsCollection().findOne({ _id: new ObjectId(doctorId) });
@@ -70,6 +120,8 @@ const deleteDoctorById = async (doctorId) => {
 export {
   ensureDoctorIndexes,
   createDoctor,
+  upsertDoctorProfileForApprovedUser,
+  setDoctorActiveByUserId,
   findDoctorById,
   findDoctorByUserId,
   listDoctors,

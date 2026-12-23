@@ -132,6 +132,12 @@ const buildAvailabilityWindow = (availability, days = 14) => {
   return window;
 };
 
+const isPubliclyVisibleDoctor = (doctor) => {
+  const approvalOk = doctor.approvalStatus === "approved" || doctor.approvalStatus === undefined;
+  const activeOk = doctor.isActive === true || doctor.isActive === undefined;
+  return approvalOk && activeOk;
+};
+
 const getDoctorOr404 = async (res, doctorId) => {
   if (!isValidObjectId(doctorId)) {
     res.status(400).json({ success: false, message: "Invalid doctor ID" });
@@ -140,7 +146,7 @@ const getDoctorOr404 = async (res, doctorId) => {
 
   const doctor = await findDoctorById(doctorId);
 
-  if (!doctor) {
+  if (!doctor || !isPubliclyVisibleDoctor(doctor)) {
     res.status(404).json({ success: false, message: "Doctor not found" });
     return null;
   }
@@ -303,7 +309,7 @@ const createAppointmentBooking = async (req, res) => {
 
     const doctor = await findDoctorById(doctorId);
 
-    if (!doctor) {
+    if (!doctor || !isPubliclyVisibleDoctor(doctor)) {
       return res.status(404).json({
         success: false,
         message: "Doctor not found",
