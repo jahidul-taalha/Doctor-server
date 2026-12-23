@@ -13,7 +13,7 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const registerPatient = async (req, res) => {
   try {
-    const { name, email, password } = req.body ?? {};
+    const { name, email, password, accountType } = req.body ?? {};
 
     if (typeof name !== "string" || !name.trim()) {
       return res.status(400).json({
@@ -45,6 +45,15 @@ const registerPatient = async (req, res) => {
       });
     }
 
+    // Public registration must never accept a role. Only an optional doctor account request.
+    if (accountType !== undefined && accountType !== "doctor" && accountType !== "patient") {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid account type",
+      });
+    }
+    const doctorRequest = accountType === "doctor" ? "pending" : undefined;
+
     const existingUser = await findUserByEmail(normalizedEmail);
 
     if (existingUser) {
@@ -61,16 +70,20 @@ const registerPatient = async (req, res) => {
       email: normalizedEmail,
       password: hashedPassword,
       role: "patient",
+      doctorRequest,
     });
 
     return res.status(201).json({
       success: true,
-      message: "Patient registered successfully",
+      message: doctorRequest === "pending"
+        ? "Account created. Your doctor access request is pending admin approval."
+        : "Patient registered successfully",
       user: {
         id: user._id.toString(),
         name: user.name,
         email: user.email,
         role: user.role,
+        ...(user.doctorRequest ? { doctorRequest: user.doctorRequest } : {}),
         createdAt: user.createdAt,
       },
     });

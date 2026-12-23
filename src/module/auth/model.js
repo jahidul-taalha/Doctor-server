@@ -37,7 +37,7 @@ const findUserById = async (userId) => {
   );
 };
 
-const createUser = async ({ name, email, password, role = "patient" }) => {
+const createUser = async ({ name, email, password, role = "patient", doctorRequest }) => {
   await ensureUserEmailIndex();
 
   const now = new Date();
@@ -47,6 +47,7 @@ const createUser = async ({ name, email, password, role = "patient" }) => {
     email: normalizeEmail(email),
     password,
     role,
+    ...(doctorRequest ? { doctorRequest } : {}),
     createdAt: now,
     updatedAt: now,
   };

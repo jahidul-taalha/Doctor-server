@@ -12,6 +12,7 @@ const toSafeUser = (user) => ({
   email: user.email,
   role: user.role,
   isBlocked: user.isBlocked === true,
+  ...(user.doctorRequest !== undefined ? { doctorRequest: user.doctorRequest } : {}),
   ...(user.phone !== undefined ? { phone: user.phone } : {}),
   ...(user.address !== undefined ? { address: user.address } : {}),
   ...(user.profileImage !== undefined ? { profileImage: user.profileImage } : {}),
