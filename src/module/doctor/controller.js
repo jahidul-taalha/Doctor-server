@@ -294,7 +294,13 @@ const getDoctors = async (req, res) => {
     const filter = { $and: andFilters };
 
     if (typeof search === "string" && search.trim()) {
-      andFilters.push({ name: { $regex: escapeRegex(search.trim()), $options: "i" } });
+      const q = escapeRegex(search.trim());
+      andFilters.push({
+        $or: [
+          { name: { $regex: q, $options: "i" } },
+          { specialization: { $regex: q, $options: "i" } },
+        ],
+      });
     }
 
     if (typeof specialization === "string" && specialization.trim()) {
